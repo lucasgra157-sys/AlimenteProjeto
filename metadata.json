@@ -1,0 +1,6 @@
+{
+  "name": "Alimente os Animais! — Estúdio de Animação",
+  "description": "Estúdio interativo de animação infantil com múltiplos biomas (Fazenda, Floresta, Fundo do Mar e Savana), 20 animais e transições fluidas entre cenários.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
