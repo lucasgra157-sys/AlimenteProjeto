@@ -1735,32 +1735,16 @@ export function drawReactionOverlays(
   g: CanvasRenderingContext2D,
   p: AnimalPose,
   box: BoxLayout,
-  a: AnimalDef,
+  _a: AnimalDef,
   t: number
 ) {
   if (p.pop <= 0.25) return;
 
-  // 1. Growing round tummy bulging over front crate rim!
-  if ((p.belly || 0) > 0.08) {
-    const scaleB = p.belly * p.pop;
-    const rx = box.w * 0.35 * (0.55 + 0.55 * scaleB);
-    const ry = box.h * 0.34 * (0.45 + 0.65 * scaleB);
-    const by = box.frontTop + 14 + ry * 0.25;
-    g.save();
-    g.translate(box.cx, by);
-    // Cute round belly bulge with white sticker rim & soft highlight
-    fillEll(g, 0, 0, rx + 5, ry + 5, '#FFFFFF');
-    fillEll(g, 0, 0, rx, ry, a.color);
-    fillEll(g, 0, 4, rx * 0.68, ry * 0.66, 'rgba(255, 250, 240, 0.72)');
-    fillEll(g, -rx * 0.25, -ry * 0.25, rx * 0.18, ry * 0.14, 'rgba(255,255,255,0.45)', -0.35);
-    g.restore();
-  }
-
-  // 2. Baby bib on crate front (Bebê Mamadeira mode)
+  // 1. Baby bib below chin on crate lower front (Bebê Mamadeira mode)
   if ((p.baby || 0) > 0.4) {
     g.save();
-    g.translate(box.cx, box.frontTop + 26);
-    g.scale(p.pop, p.pop);
+    g.translate(box.cx, box.baseY - 52);
+    g.scale(0.82 * p.pop, 0.82 * p.pop);
     g.beginPath();
     g.moveTo(-34, -10);
     g.quadraticCurveTo(0, 4, 34, -10);

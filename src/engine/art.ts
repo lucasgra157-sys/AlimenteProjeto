@@ -18,47 +18,16 @@ import type {
   StageLayout,
 } from './types';
 
-function drawFoodMats(
-  g: CanvasRenderingContext2D,
-  lay: StageLayout,
-  sprites: Record<string, HTMLCanvasElement | HTMLCanvasElement[]>,
-  alpha = 1
-) {
-  if (alpha <= 0.01) return;
-  g.save();
-  g.globalAlpha = alpha;
-  lay.mats.forEach((m) => {
-    g.save();
-    rr(g, m.x, m.y, m.w, m.h, 20);
-    g.fillStyle = 'rgba(255,252,245,.92)';
-    g.fill();
-    g.setLineDash([9, 7]);
-    g.strokeStyle = m.color + '88';
-    g.lineWidth = 3;
-    rr(g, m.x + 5, m.y + 5, m.w - 10, m.h - 10, 15);
-    g.stroke();
-    g.setLineDash([]);
-    g.globalAlpha = 0.16 * alpha;
-    const sp = sprites[m.kind];
-    const spr = Array.isArray(sp) ? sp[0] : sp;
-    if (spr) g.drawImage(spr, m.x + 8, m.y + 8, 44, 44);
-    g.restore();
-  });
-  g.restore();
-}
-
 function drawFluidBiomeBackdrop(
   g: CanvasRenderingContext2D,
   lay: StageLayout,
   scene: SceneState,
-  bgs: Record<BiomeId, HTMLCanvasElement>,
-  sprites: Record<string, HTMLCanvasElement | HTMLCanvasElement[]>
+  bgs: Record<BiomeId, HTMLCanvasElement>
 ) {
   const tr = scene.transition;
   if (!tr || !tr.active) {
     g.drawImage(bgs[scene.biome], 0, 0);
     drawDynamicBiomeDetails(g, lay, scene.biome, scene.t, 1);
-    drawFoodMats(g, lay, sprites, 1);
     return;
   }
 
@@ -71,7 +40,6 @@ function drawFluidBiomeBackdrop(
   if (isAquaticTo) {
     g.drawImage(bgs[fromBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, fromBiome, scene.t, 1 - smoothU * 0.85);
-    drawFoodMats(g, lay, sprites, clamp(1 - u * 2.4, 0, 1));
 
     const waterY = lerp(lay.H + 90, -140, smoothU);
     g.save();
@@ -90,7 +58,6 @@ function drawFluidBiomeBackdrop(
     g.clip();
     g.drawImage(bgs[toBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, toBiome, scene.t, 1);
-    drawFoodMats(g, lay, sprites, clamp((u - 0.52) * 2.5, 0, 1));
     g.restore();
 
     if (u > 0.02 && u < 0.96) {
@@ -116,7 +83,6 @@ function drawFluidBiomeBackdrop(
   } else if (isAquaticFrom) {
     g.drawImage(bgs[toBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, toBiome, scene.t, smoothU);
-    drawFoodMats(g, lay, sprites, clamp((u - 0.52) * 2.5, 0, 1));
 
     const waterY = lerp(-120, lay.H + 100, smoothU);
     g.save();
@@ -135,12 +101,10 @@ function drawFluidBiomeBackdrop(
     g.clip();
     g.drawImage(bgs[fromBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, fromBiome, scene.t, 1 - smoothU * 0.4);
-    drawFoodMats(g, lay, sprites, clamp(1 - u * 2.4, 0, 1));
     g.restore();
   } else if (toBiome === 'robo' || toBiome === 'halloween' || toBiome === 'espaco' || toBiome === 'polonorte') {
     g.drawImage(bgs[fromBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, fromBiome, scene.t, 1 - smoothU * 0.7);
-    drawFoodMats(g, lay, sprites, clamp(1 - u * 2.4, 0, 1));
 
     const sweepX = lerp(-80, lay.W + 80, smoothU);
     g.save();
@@ -162,7 +126,6 @@ function drawFluidBiomeBackdrop(
 
     g.drawImage(bgs[toBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, toBiome, scene.t, 1);
-    drawFoodMats(g, lay, sprites, clamp((u - 0.52) * 2.5, 0, 1));
     g.restore();
 
     if (u > 0.02 && u < 0.97) {
@@ -197,14 +160,12 @@ function drawFluidBiomeBackdrop(
   } else {
     g.drawImage(bgs[fromBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, fromBiome, scene.t, 1 - smoothU);
-    drawFoodMats(g, lay, sprites, clamp(1 - u * 2.4, 0, 1));
 
     g.save();
     g.globalAlpha = smoothU;
     g.drawImage(bgs[toBiome], 0, 0);
     drawDynamicBiomeDetails(g, lay, toBiome, scene.t, smoothU);
     g.restore();
-    drawFoodMats(g, lay, sprites, clamp((u - 0.52) * 2.5, 0, 1));
 
     const veilAlpha = Math.sin(u * Math.PI);
     if (veilAlpha > 0.05) {
@@ -322,8 +283,8 @@ export function makeRenderer(canvas: HTMLCanvasElement): StudioRenderer {
     g.save();
     g.translate(box.cx + danceX + rumbleX, box.faceY + p.bob + danceY);
     g.rotate(p.tilt + (p.shake || 0) + (p.dance || 0) * Math.sin(t * 9) * 0.08);
-    const stretch = 1 + (p.belly || 0) * 0.08;
-    g.scale(box.fs * p.pop * stretch, box.fs * p.pop);
+    const stretch = 1 + (p.belly || 0) * 0.11;
+    g.scale(box.fs * p.pop * stretch, box.fs * p.pop * (1 + (p.belly || 0) * 0.04));
     for (let k = 0; k < 8; k++) {
       const a = (k * Math.PI) / 4;
       g.drawImage(faceScratch, -OX + Math.cos(a) * 7, -OY + Math.sin(a) * 7);
@@ -781,7 +742,7 @@ export function makeRenderer(canvas: HTMLCanvasElement): StudioRenderer {
     g.clearRect(0, 0, lay.W, lay.H);
 
     // 1. Background + Dynamic Living Environment + Fluid Transition Curtain
-    drawFluidBiomeBackdrop(g, lay, scene, bgs as Record<BiomeId, HTMLCanvasElement>, sprites);
+    drawFluidBiomeBackdrop(g, lay, scene, bgs as Record<BiomeId, HTMLCanvasElement>);
 
     if (scene.feedMode === 'aniversario') {
       drawBirthdayBunting(g, lay, scene.t);
@@ -800,7 +761,7 @@ export function makeRenderer(canvas: HTMLCanvasElement): StudioRenderer {
       fillEll(g, box.cx + box.skew * 0.45, box.baseY + 12, box.w * 0.62 * p.pop, 16 * p.pop, '#2E1B0E');
       g.restore();
 
-      const popX = 1 + (1 - p.pop) * 0.22;
+      const popX = 1 + (1 - p.pop) * 0.22 + (p.belly || 0) * 0.05;
       g.save();
       g.translate(box.cx, box.baseY);
       g.scale(popX, p.pop);
