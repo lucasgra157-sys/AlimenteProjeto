@@ -2,7 +2,12 @@ import { FACE_H, FACE_W, OX, OY, fillEll, rr, starPath, type StudioRenderer } fr
 import { BIOMES, FOODS, getAnimalById } from './biomes';
 import type { AnimalPose, BiomeId, SceneRoute, TimelineData, VideoFormat } from './types';
 
-export type ThumbnailBgMode = 'split-floresta-mar' | 'split-halloween-robo' | BiomeId;
+export type ThumbnailBgMode =
+  | 'split-brasil'
+  | 'split-gelo-deserto'
+  | 'split-floresta-mar'
+  | 'split-halloween-robo'
+  | BiomeId;
 
 export interface ThumbnailConfig {
   format: VideoFormat;
@@ -32,30 +37,30 @@ function drawBiomeBackdrop(
 ) {
   const def = BIOMES[biome];
   const grad = g.createLinearGradient(0, 0, 0, H);
-  if (biome === 'mar') {
-    grad.addColorStop(0, '#7DD3FC');
+  if (biome === 'mar' || biome === 'aquario') {
+    grad.addColorStop(0, biome === 'aquario' ? '#A5F3FC' : '#7DD3FC');
     grad.addColorStop(0.55, '#0EA5E9');
     grad.addColorStop(1, '#0369A1');
-  } else if (biome === 'floresta') {
-    grad.addColorStop(0, '#DCFCE7');
-    grad.addColorStop(0.65, '#86EFAC');
-    grad.addColorStop(1, '#22C55E');
-  } else if (biome === 'savana') {
-    grad.addColorStop(0, '#FEF0C7');
-    grad.addColorStop(0.65, '#FCD34D');
-    grad.addColorStop(1, '#D97706');
+  } else if (biome === 'floresta' || biome === 'pantanal' || biome === 'amazonia' || biome === 'jardim') {
+    grad.addColorStop(0, def.skyTop);
+    grad.addColorStop(0.65, def.skyBottom);
+    grad.addColorStop(1, def.groundTop);
   } else if (biome === 'halloween') {
     grad.addColorStop(0, '#241046');
     grad.addColorStop(0.55, '#5B21B6');
     grad.addColorStop(1, '#7E22CE');
-  } else if (biome === 'robo') {
+  } else if (biome === 'robo' || biome === 'espaco') {
     grad.addColorStop(0, '#0F172A');
-    grad.addColorStop(0.55, '#1E3A5F');
-    grad.addColorStop(1, '#0284C7');
+    grad.addColorStop(0.55, biome === 'espaco' ? '#312E81' : '#1E3A5F');
+    grad.addColorStop(1, biome === 'espaco' ? '#4F46E5' : '#0284C7');
+  } else if (biome === 'polonorte') {
+    grad.addColorStop(0, '#0C4A6E');
+    grad.addColorStop(0.55, '#38BDF8');
+    grad.addColorStop(1, '#BAE6FD');
   } else {
-    grad.addColorStop(0, '#FFFBEB');
-    grad.addColorStop(0.65, '#FDE68A');
-    grad.addColorStop(1, '#EAB308');
+    grad.addColorStop(0, def.skyTop);
+    grad.addColorStop(0.65, def.skyBottom);
+    grad.addColorStop(1, def.groundTop);
   }
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
@@ -69,6 +74,14 @@ function drawBiomeBackdrop(
     }
     for (let gy = 0; gy <= H; gy += 72) {
       g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
+    }
+    g.restore();
+  } else if (biome === 'circo') {
+    g.save();
+    const sw = W / 10;
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(253, 224, 71, 0.16)';
+      g.fillRect(i * sw, 0, sw, H * 0.78);
     }
     g.restore();
   }
@@ -85,8 +98,7 @@ function drawBiomeBackdrop(
   g.fill();
   g.globalAlpha = 1;
 
-  if (biome === 'mar') {
-    // Stylized bubbles
+  if (biome === 'mar' || biome === 'aquario') {
     [[0.12, 0.25, 16], [0.85, 0.22, 22], [0.76, 0.55, 12], [0.22, 0.62, 14], [0.92, 0.68, 18]].forEach(
       ([rx, ry, r]) => {
         fillEll(g, W * rx, H * ry, r, r, 'rgba(255,255,255,0.32)');
@@ -95,13 +107,11 @@ function drawBiomeBackdrop(
         g.stroke();
       }
     );
-  } else if (biome === 'floresta') {
-    // Warm sunlit dots & stylized leaf accents
+  } else if (biome === 'floresta' || biome === 'pantanal' || biome === 'amazonia' || biome === 'jardim') {
     [[0.1, 0.22, 14], [0.86, 0.28, 18], [0.18, 0.66, 12], [0.8, 0.6, 16]].forEach(([rx, ry, r]) => {
       fillEll(g, W * rx, H * ry, r, r, 'rgba(254,240,138,0.55)');
     });
   } else if (biome === 'halloween') {
-    // Full moon & glowing stars
     fillEll(g, W * 0.86, H * 0.22, 64, 64, 'rgba(254, 240, 138, 0.22)');
     fillEll(g, W * 0.86, H * 0.22, 42, 42, '#FEF08A');
     [[0.1, 0.22, 12], [0.24, 0.34, 9], [0.74, 0.32, 10], [0.9, 0.58, 12]].forEach(([rx, ry, r]) => {
@@ -109,10 +119,13 @@ function drawBiomeBackdrop(
       g.fillStyle = '#E879F9';
       g.fill();
     });
-  } else if (biome === 'robo') {
-    // Glowing cyber bokeh nodes
+  } else if (biome === 'robo' || biome === 'espaco') {
     [[0.12, 0.24, 14], [0.88, 0.26, 16], [0.18, 0.62, 11], [0.82, 0.64, 15]].forEach(([rx, ry, r], i) => {
-      fillEll(g, W * rx, H * ry, r, r, i % 2 === 0 ? 'rgba(34,211,238,0.45)' : 'rgba(74,222,128,0.45)');
+      fillEll(g, W * rx, H * ry, r, r, i % 2 === 0 ? 'rgba(34,211,238,0.45)' : 'rgba(253,224,71,0.45)');
+    });
+  } else if (biome === 'polonorte' || biome === 'doces') {
+    [[0.14, 0.22, 10], [0.28, 0.36, 8], [0.76, 0.24, 12], [0.88, 0.56, 10]].forEach(([rx, ry, r]) => {
+      fillEll(g, W * rx, H * ry, r, r, biome === 'polonorte' ? 'rgba(255,255,255,0.65)' : 'rgba(244,114,182,0.5)');
     });
   }
 }
@@ -199,9 +212,28 @@ export function renderThumbnail(
   g.clearRect(0, 0, W, H);
 
   // 1. Background
-  if (cfg.bgMode === 'split-floresta-mar' || cfg.bgMode === 'split-halloween-robo') {
-    const leftBiome: BiomeId = cfg.bgMode === 'split-halloween-robo' ? 'halloween' : 'floresta';
-    const rightBiome: BiomeId = cfg.bgMode === 'split-halloween-robo' ? 'robo' : 'mar';
+  if (
+    cfg.bgMode === 'split-brasil' ||
+    cfg.bgMode === 'split-gelo-deserto' ||
+    cfg.bgMode === 'split-floresta-mar' ||
+    cfg.bgMode === 'split-halloween-robo'
+  ) {
+    const leftBiome: BiomeId =
+      cfg.bgMode === 'split-brasil'
+        ? 'pantanal'
+        : cfg.bgMode === 'split-gelo-deserto'
+          ? 'polonorte'
+          : cfg.bgMode === 'split-halloween-robo'
+            ? 'halloween'
+            : 'floresta';
+    const rightBiome: BiomeId =
+      cfg.bgMode === 'split-brasil'
+        ? 'amazonia'
+        : cfg.bgMode === 'split-gelo-deserto'
+          ? 'deserto'
+          : cfg.bgMode === 'split-halloween-robo'
+            ? 'robo'
+            : 'mar';
     drawBiomeBackdrop(g, W, H, leftBiome);
     g.save();
     g.beginPath();
@@ -232,7 +264,11 @@ export function renderThumbnail(
       g.bezierCurveTo(W * 0.46, H * 0.35, W * 0.58, H * 0.65, W * 0.48, H);
     }
     g.strokeStyle =
-      cfg.bgMode === 'split-halloween-robo' ? 'rgba(34,211,238,0.65)' : 'rgba(224,242,254,0.65)';
+      cfg.bgMode === 'split-halloween-robo'
+        ? 'rgba(34,211,238,0.65)'
+        : cfg.bgMode === 'split-brasil'
+          ? 'rgba(74,222,128,0.65)'
+          : 'rgba(224,242,254,0.65)';
     g.lineWidth = 24;
     g.stroke();
     g.strokeStyle = '#FFFFFF';
@@ -279,6 +315,16 @@ export function renderThumbnail(
     bubble: 0,
     shake: 0,
     glow: 0,
+    belly: 0.35,
+    heartEyes: cfg.expression === 'happy' ? 0.85 : 0,
+    starEyes: cfg.expression === 'hungry' ? 0.9 : 0,
+    gross: 0,
+    sleep: 0,
+    dance: 0,
+    rumble: 0,
+    blush: 0.45,
+    baby: 0,
+    partyHat: 0,
   };
 
   const placements: { ax: number; ay: number; scale: number; fx: number; fy: number; fScale: number }[] = [];
@@ -436,44 +482,76 @@ export function generateSeoSuggestions(
   const animalNames = biomes.flatMap((b) => BIOMES[b].animals.map((a) => a.name.toLowerCase()));
   const sampleAnimals = biomes
     .flatMap((b) => BIOMES[b].animals.slice(0, 2).map((a) => a.name.charAt(0) + a.name.slice(1).toLowerCase()))
+    .slice(0, 5)
     .join(', ');
 
+  const modeHook =
+    tl.feedMode === 'comida-errada'
+      ? ' · Comida Errada e Caretas!'
+      : tl.feedMode === 'fome-grande'
+        ? ' · Fome Grande com Contagem!'
+        : tl.feedMode === 'bebe-mamadeira'
+          ? ' · Bebês Tomando Mamadeira!'
+          : tl.feedMode === 'quem-come'
+            ? ' · Quiz Quem Come o Quê?'
+            : tl.feedMode === 'chuva-comida'
+              ? ' · Chuva de Comida!'
+              : tl.feedMode === 'aniversario'
+                ? ' · Festa de Aniversário!'
+                : tl.feedMode === 'surpresa'
+                  ? ' · Caixa Surpresa!'
+                  : tl.feedMode === 'sono-noturno'
+                    ? ' · Hora de Dormir Cheinho!'
+                    : '';
+
   const titles: string[] =
-    route === 'floresta-mar'
+    route === 'brasil-selvagem'
       ? [
-          'Alimente os Animais! Da Floresta ao Fundo do Mar · Desenho Infantil Educativo',
-          'Quem Come o Quê? Animais da Floresta e do Mar | Animação Infantil',
-          'Raposa, Urso, Baleia e Polvo Comendo! Vídeo Educativo para Crianças',
+          `Alimente os Animais Brasileiros! Pantanal, Amazônia e Cerrado${modeHook} · Desenho Infantil`,
+          `Capivara, Arara-Azul, Boto-Rosa e Tuiuiú Comendo! 12+ Animais de Papel do Brasil`,
+          `Quem Come o Quê no Brasil? Desenho Educativo Pantanal & Amazônia para Crianças`,
         ]
-      : route === 'halloween-robo'
+      : route === 'pantanal'
         ? [
-            'Alimente os Personagens! Noite de Halloween & Oficina dos Robôs · Animação Infantil',
-            'Fantasminha, Abóbora e Robôs Amigos Comendo! Desenho Divertido para Crianças',
-            'Doces de Halloween ou Baterias de Robô? Vídeo Educativo Infantil',
+            `Alimente os Animais do Pantanal! Capivara, Tuiuiú, Onça e Jacaré${modeHook}`,
+            `Animais Brasileiros de Papel · Hora de Comer no Pantanal Infantil`,
+            `Capivara Come Aguapé? Desenho Educativo do Pantanal para Crianças`,
           ]
-        : route === 'halloween'
+        : route === 'amazonia'
           ? [
-              'Alimente os Monstrinhos do Halloween! Fantasminha, Morcego e Abóbora',
-              'Doces ou Poções Mágicas? Especial Halloween Infantil · Desenho Educativo',
-              'Noite de Halloween Divertida para Crianças | Alimente os Personagens',
+              `Alimente os Animais da Amazônia! Arara-Azul, Boto-Rosa, Preguiça e Tucano${modeHook}`,
+              `Animais Brasileiros da Floresta Amazônica · Vídeo Infantil Educativo`,
+              `Boto-Rosa e Arara Comendo! 12 Animais de Papel da Amazônia`,
             ]
-          : route === 'robo'
+          : route === 'gelo-deserto'
             ? [
-                'Alimente os Robôs! Robô-Rex, Mecha-Gato e Astro-Bot na Oficina Neon',
-                'Parafusos, Baterias e Chips! Desenho Infantil de Robôs Educativo',
-                'Oficina dos Robôs Amigos · Quem Come o Quê? Animação para Crianças',
+                `Polo Norte vs Deserto! Pinguim, Urso Polar e Camelo Comendo${modeHook}`,
+                `Animais do Frio e do Calor · Desenho Infantil Educativo Quem Come o Quê`,
+                `Do Gelo ao Deserto: Alimente os Bichinhos! Animação para Crianças`,
               ]
-            : route === 'tour-completo'
+            : route === 'floresta-mar'
               ? [
-                  'Alimente os Animais e Robôs! 6 Mundos: Fazenda, Floresta, Mar, Savana, Halloween e Robôs',
-                  '30 Personagens e Suas Comidas Favoritas · Animação Infantil Completa',
-                  'Super Viagem dos 6 Mundos: Quem Come o Quê? | Vídeo Educativo Infantil',
+                  `Alimente os Animais! Da Floresta ao Fundo do Mar${modeHook} · Desenho Infantil`,
+                  `Quem Come o Quê? Animais da Floresta e do Mar | Animação Infantil`,
+                  `Raposa, Urso, Baleia e Polvo Comendo! Vídeo Educativo para Crianças`,
                 ]
-              : [
-                  `Alimente os Animais da ${biomeNames[0]}! (${sampleAnimals}) · Desenho Infantil`,
-                  `Quem Come o Quê na ${biomeNames[0]}? Animação Educativa para Crianças`,
-                  `Hora de Comer na ${biomeNames[0]}! Aprenda os Personagens e Alimentos`,
-                ];
+              : route === 'halloween-robo'
+                ? [
+                    `Alimente os Personagens! Noite de Halloween & Oficina dos Robôs${modeHook}`,
+                    `Fantasminha, Abóbora e Robôs Amigos Comendo! Desenho Divertido para Crianças`,
+                    `Doces de Halloween ou Baterias de Robô? Vídeo Educativo Infantil`,
+                  ]
+                : route === 'tour-completo'
+                  ? [
+                      `Alimente os Animais! 6 Mundos: Pantanal, Amazônia, Polo Norte, Deserto, Circo e Espaço${modeHook}`,
+                      `30 Animais Brasileiros e do Mundo · Animação Infantil Completa`,
+                      `Super Viagem dos 6 Mundos: Quem Come o Quê? | Vídeo Educativo Infantil`,
+                    ]
+                  : [
+                      `Alimente os Animais: ${biomeNames[0]}! (${sampleAnimals})${modeHook}`,
+                      `Quem Come o Quê na ${biomeNames[0]}? Animação Educativa para Crianças`,
+                      `Hora de Comer! ${biomeNames[0]} · Animais de Papel e Comidas Favoritas`,
+                    ];
 
   const chapters = tl.phases
     .map((p) => `${fmtTimestamp(p.t0)} ${p.label}`)
@@ -489,7 +567,7 @@ export function generateSeoSuggestions(
 
   const description = [
     `Venha se divertir e aprender em "${titles[0]}"!`,
-    `Neste vídeo educativo infantil, as crianças descobrem o alimento favorito de cada personagem em cenários coloridos (${biomeNames.join(', ')}) com transições fluidas e efeitos sonoros originais.`,
+    `Neste vídeo educativo infantil, as crianças descobrem o alimento favorito de cada personagem em cenários coloridos (${biomeNames.join(', ')}) com reações expressivas, modos interativos e efeitos sonoros originais.`,
     '',
     'Personagens e comidas deste episódio:',
     foodList,
@@ -497,31 +575,37 @@ export function generateSeoSuggestions(
     'Capítulos do vídeo:',
     chapters,
     '',
-    '#alimenteosanimais #desenhoinfantil #animacao #educacaoinfantil #halloween #robos',
+    '#alimenteosanimais #animaisbrasileiros #desenhoinfantil #12animaisdepapel #educacaoinfantil #pantanal #amazonia',
   ].join('\n');
 
   const baseTags = [
     'alimente os animais',
-    'desenho infantil',
-    'animação educativa',
-    'vídeo para crianças',
-    'aprender brincando',
+    'animais brasileiros',
+    '12 animais de papel',
+    'desenho infantil educativo',
     'quem come o quê',
-    ...biomeNames.map((n) => `personagens ${n.toLowerCase()}`),
-    ...animalNames.slice(0, 8),
+    'aprender brincando',
+    ...biomeNames.map((n) => `animais ${n.toLowerCase()}`),
+    ...animalNames.slice(0, 12),
   ];
 
-  if (biomes.includes('mar')) {
-    baseTags.push('fundo do mar infantil', 'animais marinhos');
+  if (biomes.includes('pantanal') || biomes.includes('amazonia') || biomes.includes('cerrado')) {
+    baseTags.push('animais do pantanal', 'animais da amazônia', 'capivara desenho', 'arara azul', 'boto cor de rosa', 'fauna brasileira infantil');
   }
-  if (biomes.includes('floresta')) {
-    baseTags.push('animais da floresta', 'floresta encantada');
+  if (biomes.includes('mar') || biomes.includes('aquario')) {
+    baseTags.push('fundo do mar infantil', 'animais marinhos', 'aquário infantil');
   }
   if (biomes.includes('halloween')) {
-    baseTags.push('halloween infantil', 'desenho de halloween', 'fantasminha fofo', 'abóbora halloween');
+    baseTags.push('halloween infantil', 'desenho de halloween', 'fantasminha fofo');
   }
   if (biomes.includes('robo')) {
-    baseTags.push('desenho de robôs', 'oficina dos robôs', 'robôs para crianças', 'robô rex');
+    baseTags.push('desenho de robôs', 'oficina dos robôs', 'robôs para crianças');
+  }
+  if (biomes.includes('dinossauros')) {
+    baseTags.push('dinossauros infantil', 't rex fofo', 'desenho de dinossauro');
+  }
+  if (tl.feedMode !== 'normal') {
+    baseTags.push(tl.feedMode.replace('-', ' '));
   }
 
   return {

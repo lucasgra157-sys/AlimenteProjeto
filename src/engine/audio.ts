@@ -223,8 +223,25 @@ export class StudioAudio {
   sChew(aid?: string) {
     if (!this.cfg.sfxOn || !this.ctx) return;
     const n = this.ctx.currentTime;
-    const sp = aid === 'vaca' || aid === 'hipopotamo' || aid === 'baleia' || aid === 'roborex' ? 0.22 : 0.16;
-    const isRobo = aid === 'roborex' || aid === 'mechagato' || aid === 'aerobot' || aid === 'robocao' || aid === 'astrobot';
+    const sp =
+      aid === 'vaca' ||
+      aid === 'hipopotamo' ||
+      aid === 'baleia' ||
+      aid === 'roborex' ||
+      aid === 'capivara' ||
+      aid === 'ursopolar' ||
+      aid === 'braquio' ||
+      aid === 'elefantecirco' ||
+      aid === 'camelo'
+        ? 0.22
+        : 0.16;
+    const isRobo =
+      aid === 'roborex' ||
+      aid === 'mechagato' ||
+      aid === 'aerobot' ||
+      aid === 'robocao' ||
+      aid === 'astrobot' ||
+      aid === 'foguete';
     for (let k = 0; k < 3; k++) {
       if (isRobo) {
         this.tone({ t0: n + k * sp, f: 520 + k * 140, f2: 340, type: 'square', dur: 0.06, g: 0.12, filter: 1600 });
@@ -245,6 +262,39 @@ export class StudioAudio {
     this.tone({ f: 340, f2: 230, dur: 0.3, g: 0.16, vib: 6, vibD: 12 });
   }
 
+  sSpit() {
+    if (!this.cfg.sfxOn || !this.ctx) return;
+    const n = this.ctx.currentTime;
+    // Comical disgusted spit + rubbery boing!
+    this.noise({ t0: n, dur: 0.16, g: 0.22, filter: 1100, fType: 'bandpass', q: 1.4 });
+    this.tone({ t0: n, f: 420, f2: 140, type: 'sawtooth', dur: 0.2, g: 0.18, filter: 1200, vib: 14, vibD: 28 });
+    this.tone({ t0: n + 0.14, f: 220, f2: 520, type: 'triangle', dur: 0.18, g: 0.16 });
+  }
+
+  sYawn() {
+    if (!this.cfg.sfxOn || !this.ctx) return;
+    const n = this.ctx.currentTime;
+    this.tone({ t0: n, f: 480, f2: 240, type: 'sine', dur: 0.55, g: 0.14, attack: 0.08, vib: 4, vibD: 8 });
+  }
+
+  sParty() {
+    if (!this.cfg.sfxOn || !this.ctx) return;
+    const n = this.ctx.currentTime;
+    // Cheerful party horn & sparkle arpeggio
+    [60, 64, 67, 72, 76].forEach((m, idx) => {
+      this.tone({ t0: n + idx * 0.055, f: n2f(m), type: 'triangle', dur: 0.24, g: 0.16 });
+    });
+    this.tone({ t0: n + 0.24, f: 1568, type: 'sine', dur: 0.45, g: 0.12 });
+    this.noise({ t0: n + 0.22, dur: 0.25, g: 0.06, filter: 4800, fType: 'highpass' });
+  }
+
+  sChime() {
+    if (!this.cfg.sfxOn || !this.ctx) return;
+    const n = this.ctx.currentTime;
+    this.tone({ t0: n, f: 987.77, type: 'sine', dur: 0.22, g: 0.16 });
+    this.tone({ t0: n + 0.11, f: 1318.51, type: 'sine', dur: 0.38, g: 0.18 });
+  }
+
   sDive() {
     if (!this.cfg.sfxOn || !this.ctx) return;
     const n = this.ctx.currentTime;
@@ -259,11 +309,11 @@ export class StudioAudio {
   sEmerge(toBiome?: BiomeId) {
     if (!this.cfg.sfxOn || !this.ctx) return;
     const n = this.ctx.currentTime;
-    if (toBiome === 'robo') {
-      // Cyber power-up sweep & futuristic data arpeggio
+    if (toBiome === 'robo' || toBiome === 'espaco') {
+      // Cyber/space power-up sweep & futuristic data arpeggio
       this.tone({ t0: n, f: 260, f2: 1040, type: 'sawtooth', dur: 0.45, g: 0.13, filter: 1800 });
       [72, 79, 84, 91].forEach((m, idx) => {
-        this.tone({ t0: n + 0.1 + idx * 0.08, f: n2f(m), type: 'square', dur: 0.16, g: 0.09, filter: 2200 });
+        this.tone({ t0: n + 0.1 + idx * 0.08, f: n2f(m), type: toBiome === 'espaco' ? 'sine' : 'square', dur: 0.16, g: 0.09, filter: 2200 });
       });
       return;
     }
@@ -275,7 +325,14 @@ export class StudioAudio {
       });
       return;
     }
-    // Breezy woodland chime + gentle sparkle
+    if (toBiome === 'polonorte' || toBiome === 'doces') {
+      // Crystal ice / sweet bell glissando
+      [84, 88, 91, 96].forEach((m, idx) => {
+        this.tone({ t0: n + idx * 0.08, f: n2f(m), type: 'sine', dur: 0.32, g: 0.13 });
+      });
+      return;
+    }
+    // Breezy woodland/Brazilian chime + gentle sparkle
     this.noise({ t0: n, dur: 0.55, g: 0.12, filter: 1400, fType: 'bandpass', attack: 0.1, q: 1.2 });
     [72, 76, 79, 84].forEach((m, idx) => {
       this.tone({ t0: n + idx * 0.09, f: n2f(m), type: 'triangle', dur: 0.26, g: 0.14 });
@@ -296,130 +353,237 @@ export class StudioAudio {
     this.noise({ t0: n + 0.55, dur: 0.5, g: 0.05, filter: 6000, fType: 'highpass' });
   }
 
-  sVoice(aid?: string, g = 1) {
+  sVoice(aid?: string, g = 1, baby = false) {
     if (!this.cfg.sfxOn || !this.ctx || !aid) return;
     const n = this.ctx.currentTime;
     const v = g;
+    const pf = baby ? 1.42 : 1;
+    const tv = (o: ToneOpts) =>
+      this.tone({
+        ...o,
+        f: o.f * pf,
+        f2: o.f2 ? o.f2 * pf : undefined,
+      });
 
     switch (aid) {
       case 'gato':
-        this.tone({ f: 560, f2: 900, type: 'sawtooth', dur: 0.22, g: 0.14 * v, filter: 1600, vib: 7, vibD: 25 });
-        this.tone({ f: 850, f2: 430, type: 'sawtooth', t0: n + 0.2, dur: 0.3, g: 0.13 * v, filter: 1500, vib: 7, vibD: 20 });
+      case 'gatocupcake':
+      case 'cometa':
+        tv({ f: 560, f2: 900, type: 'sawtooth', dur: 0.22, g: 0.14 * v, filter: 1600, vib: 7, vibD: 25 });
+        tv({ f: 850, f2: 430, type: 'sawtooth', t0: n + 0.2, dur: 0.3, g: 0.13 * v, filter: 1500, vib: 7, vibD: 20 });
         break;
       case 'cachorro':
+      case 'astronauta':
         [0, 0.15].forEach((dt) => {
-          this.tone({ f: 260, f2: 130, type: 'square', t0: n + dt, dur: 0.09, g: 0.2 * v, filter: 900 });
+          tv({ f: 260, f2: 130, type: 'square', t0: n + dt, dur: 0.09, g: 0.2 * v, filter: 900 });
           this.noise({ t0: n + dt, dur: 0.07, g: 0.09 * v, filter: 500, fType: 'highpass' });
         });
         break;
       case 'coelho':
       case 'esquilo':
-        this.tone({ f: 950, f2: 1500, dur: 0.11, g: 0.11 * v });
-        this.tone({ f: 1500, f2: 1100, t0: n + 0.1, dur: 0.11, g: 0.09 * v });
+      case 'coelhocartola':
+      case 'coelhodoces':
+      case 'feneco':
+      case 'suricato':
+        tv({ f: 950, f2: 1500, dur: 0.11, g: 0.11 * v });
+        tv({ f: 1500, f2: 1100, t0: n + 0.1, dur: 0.11, g: 0.09 * v });
         break;
       case 'vaca':
-        this.tone({ f: 130, f2: 195, type: 'sawtooth', dur: 0.45, g: 0.2 * v, filter: 520, vib: 5, vibD: 8 });
-        this.tone({ f: 195, f2: 110, type: 'sawtooth', t0: n + 0.42, dur: 0.42, g: 0.18 * v, filter: 480, vib: 5, vibD: 7 });
+        tv({ f: 130, f2: 195, type: 'sawtooth', dur: 0.45, g: 0.2 * v, filter: 520, vib: 5, vibD: 8 });
+        tv({ f: 195, f2: 110, type: 'sawtooth', t0: n + 0.42, dur: 0.42, g: 0.18 * v, filter: 480, vib: 5, vibD: 7 });
         break;
       case 'galinha':
+      case 'emu':
         [0, 0.09, 0.18].forEach((dt, i) => {
-          this.tone({ f: 620 + i * 90, type: 'square', t0: n + dt, dur: 0.05, g: 0.12 * v, filter: 1800 });
+          tv({ f: 620 + i * 90, type: 'square', t0: n + dt, dur: 0.05, g: 0.12 * v, filter: 1800 });
         });
-        this.tone({ f: 900, f2: 680, type: 'square', t0: n + 0.28, dur: 0.13, g: 0.13 * v, filter: 2000 });
+        tv({ f: 900, f2: 680, type: 'square', t0: n + 0.28, dur: 0.13, g: 0.13 * v, filter: 2000 });
         break;
       case 'raposa':
-        this.tone({ f: 740, f2: 1220, type: 'triangle', dur: 0.14, g: 0.16 * v });
-        this.tone({ f: 880, f2: 1360, type: 'triangle', t0: n + 0.15, dur: 0.16, g: 0.14 * v });
+      case 'raposaneve':
+        tv({ f: 740, f2: 1220, type: 'triangle', dur: 0.14, g: 0.16 * v });
+        tv({ f: 880, f2: 1360, type: 'triangle', t0: n + 0.15, dur: 0.16, g: 0.14 * v });
         break;
       case 'urso':
-        this.tone({ f: 110, f2: 85, type: 'sawtooth', dur: 0.35, g: 0.2 * v, filter: 380, vib: 9, vibD: 12 });
+      case 'ursopolar':
+      case 'ursogoma':
+        tv({ f: 115, f2: 88, type: 'sawtooth', dur: 0.35, g: 0.2 * v, filter: 420, vib: 9, vibD: 12 });
         break;
       case 'sapo':
-        this.tone({ f: 210, f2: 410, type: 'triangle', dur: 0.11, g: 0.22 * v });
-        this.tone({ f: 220, f2: 460, type: 'triangle', t0: n + 0.14, dur: 0.14, g: 0.22 * v });
+      case 'sapopudim':
+        tv({ f: 210, f2: 410, type: 'triangle', dur: 0.11, g: 0.22 * v });
+        tv({ f: 220, f2: 460, type: 'triangle', t0: n + 0.14, dur: 0.14, g: 0.22 * v });
         break;
       case 'macaco':
+      case 'mico':
+      case 'sagui':
         [0, 0.12, 0.24].forEach((dt) => {
-          this.tone({ f: 520, f2: 880, type: 'triangle', t0: n + dt, dur: 0.09, g: 0.16 * v });
+          tv({ f: 540, f2: 920, type: 'triangle', t0: n + dt, dur: 0.09, g: 0.16 * v });
         });
         break;
+      case 'capivara':
+      case 'preguica':
+      case 'coala':
+      case 'vombate':
+        // Gentle cozy chirp-squeak
+        tv({ f: 420, f2: 640, type: 'sine', dur: 0.16, g: 0.18 * v });
+        tv({ f: 520, f2: 390, type: 'sine', t0: n + 0.16, dur: 0.18, g: 0.15 * v });
+        break;
+      case 'tuiuiu':
+      case 'tucano':
+      case 'ornitorrinco':
+        // Playful beak clack + cheerful whistle
+        this.noise({ t0: n, dur: 0.04, g: 0.18 * v, filter: 1600 });
+        this.noise({ t0: n + 0.08, dur: 0.04, g: 0.16 * v, filter: 1800 });
+        tv({ f: 680, f2: 1020, type: 'triangle', t0: n + 0.14, dur: 0.16, g: 0.15 * v });
+        break;
+      case 'arara':
+      case 'papagaio':
+      case 'passarinho':
+      case 'pterodactilo':
+        tv({ f: 960, f2: 1520, type: 'triangle', dur: 0.12, g: 0.16 * v });
+        tv({ f: 1120, f2: 860, type: 'triangle', t0: n + 0.13, dur: 0.14, g: 0.14 * v });
+        break;
+      case 'onca':
+      case 'leao':
+      case 'leaocirco':
+      case 'trex':
+        tv({ f: 150, f2: 92, type: 'sawtooth', dur: 0.4, g: 0.2 * v, filter: 640, vib: 12, vibD: 15 });
+        break;
+      case 'jacare':
+      case 'caranguejo':
+      case 'escorpiao':
+        // Snappy snap + splashy chirp
+        this.noise({ t0: n, dur: 0.05, g: 0.2 * v, filter: 1200 });
+        tv({ f: 320, f2: 180, type: 'square', t0: n + 0.04, dur: 0.1, g: 0.13 * v, filter: 900 });
+        break;
+      case 'tamandua':
+      case 'quati':
+      case 'tatu':
+        tv({ f: 380, f2: 680, type: 'triangle', dur: 0.14, g: 0.16 * v });
+        break;
+      case 'loboguara':
+        tv({ f: 340, f2: 620, type: 'sine', dur: 0.28, g: 0.18 * v, vib: 5, vibD: 12 });
+        tv({ f: 620, f2: 420, type: 'sine', t0: n + 0.26, dur: 0.24, g: 0.15 * v });
+        break;
       case 'baleia':
-        this.tone({ f: 240, f2: 390, type: 'sine', dur: 0.45, g: 0.22 * v, vib: 4, vibD: 14 });
-        this.tone({ f: 390, f2: 190, type: 'sine', t0: n + 0.42, dur: 0.45, g: 0.18 * v });
+      case 'braquio':
+        tv({ f: 240, f2: 390, type: 'sine', dur: 0.45, g: 0.22 * v, vib: 4, vibD: 14 });
+        tv({ f: 390, f2: 190, type: 'sine', t0: n + 0.42, dur: 0.45, g: 0.18 * v });
         break;
       case 'tartaruga':
       case 'polvo':
       case 'cavalomarinho':
+      case 'peixepalhaco':
+      case 'aguaviva':
+      case 'estrela':
+      case 'tubaraobebe':
+      case 'caracol':
         // Playful underwater bloop-bloop!
-        this.tone({ f: 340, f2: 680, type: 'sine', dur: 0.12, g: 0.18 * v });
-        this.tone({ f: 480, f2: 880, type: 'sine', t0: n + 0.12, dur: 0.14, g: 0.16 * v });
+        tv({ f: 340, f2: 680, type: 'sine', dur: 0.12, g: 0.18 * v });
+        tv({ f: 480, f2: 880, type: 'sine', t0: n + 0.12, dur: 0.14, g: 0.16 * v });
         break;
       case 'golfinho':
+      case 'boto':
         [0, 0.09, 0.18].forEach((dt, i) => {
-          this.tone({ f: 1150 + i * 180, f2: 1680, type: 'sine', t0: n + dt, dur: 0.07, g: 0.15 * v });
+          tv({ f: 1120 + i * 180, f2: 1680, type: 'sine', t0: n + dt, dur: 0.07, g: 0.15 * v });
         });
         break;
-      case 'leao':
-        this.tone({ f: 150, f2: 95, type: 'sawtooth', dur: 0.42, g: 0.2 * v, filter: 600, vib: 12, vibD: 15 });
+      case 'pinguim':
+      case 'foca':
+      case 'focacirco':
+        [0, 0.14].forEach((dt) => {
+          tv({ f: 360, f2: 520, type: 'triangle', t0: n + dt, dur: 0.11, g: 0.18 * v });
+        });
+        break;
+      case 'rena':
+      case 'nuvemdoce':
+        tv({ f: 440, f2: 520, type: 'triangle', dur: 0.18, g: 0.16 * v, vib: 10, vibD: 18 });
+        tv({ f: 1560, type: 'sine', t0: n + 0.1, dur: 0.25, g: 0.08 * v });
+        break;
+      case 'abelha':
+      case 'borboleta':
+      case 'joaninha':
+        tv({ f: 310, f2: 430, type: 'sawtooth', dur: 0.24, g: 0.1 * v, filter: 950, vib: 18, vibD: 22 });
+        break;
+      case 'canguru':
+      case 'palhaco':
+        // Springy boing / clown horn!
+        tv({ f: 240, f2: 720, type: 'triangle', dur: 0.22, g: 0.2 * v });
+        tv({ f: 360, f2: 880, type: 'triangle', t0: n + 0.14, dur: 0.18, g: 0.16 * v });
         break;
       case 'elefante':
-        this.tone({ f: 320, f2: 620, type: 'sawtooth', dur: 0.26, g: 0.16 * v, filter: 1400 });
-        this.tone({ f: 620, f2: 460, type: 'sawtooth', t0: n + 0.24, dur: 0.25, g: 0.14 * v, filter: 1200 });
+      case 'elefantecirco':
+        tv({ f: 320, f2: 620, type: 'sawtooth', dur: 0.26, g: 0.16 * v, filter: 1400 });
+        tv({ f: 620, f2: 460, type: 'sawtooth', t0: n + 0.24, dur: 0.25, g: 0.14 * v, filter: 1200 });
         break;
       case 'girafa':
       case 'zebra':
-        this.tone({ f: 420, f2: 590, type: 'triangle', dur: 0.18, g: 0.16 * v, vib: 8, vibD: 18 });
+      case 'camelo':
+        tv({ f: 420, f2: 590, type: 'triangle', dur: 0.18, g: 0.16 * v, vib: 8, vibD: 18 });
         break;
       case 'hipopotamo':
-        this.tone({ f: 125, f2: 90, type: 'triangle', dur: 0.34, g: 0.24 * v });
+      case 'triceratops':
+      case 'estego':
+        tv({ f: 125, f2: 90, type: 'triangle', dur: 0.34, g: 0.24 * v });
+        break;
+      case 'cobra':
+        this.noise({ t0: n, dur: 0.32, g: 0.16 * v, filter: 3600, fType: 'highpass' });
         break;
       case 'fantasminha':
-        // Cute friendly "buuu!" ghost glide
-        this.tone({ f: 420, f2: 720, type: 'sine', dur: 0.24, g: 0.18 * v, vib: 7, vibD: 22 });
-        this.tone({ f: 720, f2: 460, type: 'sine', t0: n + 0.22, dur: 0.3, g: 0.16 * v, vib: 7, vibD: 18 });
+        tv({ f: 420, f2: 720, type: 'sine', dur: 0.24, g: 0.18 * v, vib: 7, vibD: 22 });
+        tv({ f: 720, f2: 460, type: 'sine', t0: n + 0.22, dur: 0.3, g: 0.16 * v, vib: 7, vibD: 18 });
         break;
       case 'morcego':
         [0, 0.11, 0.22].forEach((dt) => {
-          this.tone({ f: 1180, f2: 1850, type: 'sine', t0: n + dt, dur: 0.08, g: 0.14 * v });
+          tv({ f: 1180, f2: 1850, type: 'sine', t0: n + dt, dur: 0.08, g: 0.14 * v });
         });
         break;
       case 'gatopreto':
-        this.tone({ f: 620, f2: 960, type: 'triangle', dur: 0.2, g: 0.16 * v, vib: 6, vibD: 20 });
-        this.tone({ f: 1320, type: 'sine', t0: n + 0.14, dur: 0.28, g: 0.1 * v });
+        tv({ f: 620, f2: 960, type: 'triangle', dur: 0.2, g: 0.16 * v, vib: 6, vibD: 20 });
+        tv({ f: 1320, type: 'sine', t0: n + 0.14, dur: 0.28, g: 0.1 * v });
         break;
       case 'abobora':
-        this.tone({ f: 260, f2: 420, type: 'triangle', dur: 0.16, g: 0.2 * v });
-        this.tone({ f: 340, f2: 520, type: 'triangle', t0: n + 0.14, dur: 0.18, g: 0.18 * v });
+        tv({ f: 260, f2: 420, type: 'triangle', dur: 0.16, g: 0.2 * v });
+        tv({ f: 340, f2: 520, type: 'triangle', t0: n + 0.14, dur: 0.18, g: 0.18 * v });
         break;
       case 'mumia':
-        this.tone({ f: 310, f2: 390, type: 'sine', dur: 0.26, g: 0.18 * v, vib: 5, vibD: 12 });
-        this.tone({ f: 390, f2: 290, type: 'sine', t0: n + 0.24, dur: 0.24, g: 0.15 * v });
+        tv({ f: 310, f2: 390, type: 'sine', dur: 0.26, g: 0.18 * v, vib: 5, vibD: 12 });
+        tv({ f: 390, f2: 290, type: 'sine', t0: n + 0.24, dur: 0.24, g: 0.15 * v });
         break;
       case 'roborex':
-        this.tone({ f: 190, f2: 110, type: 'square', dur: 0.28, g: 0.14 * v, filter: 950, vib: 14, vibD: 18 });
-        this.tone({ f: 680, f2: 920, type: 'square', t0: n + 0.22, dur: 0.1, g: 0.1 * v, filter: 1800 });
+        tv({ f: 190, f2: 110, type: 'square', dur: 0.28, g: 0.14 * v, filter: 950, vib: 14, vibD: 18 });
+        tv({ f: 680, f2: 920, type: 'square', t0: n + 0.22, dur: 0.1, g: 0.1 * v, filter: 1800 });
         break;
       case 'mechagato':
-        this.tone({ f: 680, f2: 1080, type: 'square', dur: 0.15, g: 0.1 * v, filter: 1900 });
-        this.tone({ f: 1020, f2: 540, type: 'triangle', t0: n + 0.14, dur: 0.2, g: 0.14 * v });
+        tv({ f: 680, f2: 1080, type: 'square', dur: 0.15, g: 0.1 * v, filter: 1900 });
+        tv({ f: 1020, f2: 540, type: 'triangle', t0: n + 0.14, dur: 0.2, g: 0.14 * v });
         break;
       case 'aerobot':
         [0, 0.08, 0.16].forEach((dt, idx) => {
-          this.tone({ f: 740 + idx * 210, f2: 920 + idx * 210, type: 'triangle', t0: n + dt, dur: 0.07, g: 0.15 * v });
+          tv({ f: 740 + idx * 210, f2: 920 + idx * 210, type: 'triangle', t0: n + dt, dur: 0.07, g: 0.15 * v });
         });
         break;
       case 'robocao':
         [0, 0.15].forEach((dt) => {
-          this.tone({ f: 320, f2: 180, type: 'square', t0: n + dt, dur: 0.09, g: 0.14 * v, filter: 1200 });
+          tv({ f: 320, f2: 180, type: 'square', t0: n + dt, dur: 0.09, g: 0.14 * v, filter: 1200 });
         });
         break;
       case 'astrobot':
         [880, 1175, 1397, 1760].forEach((freq, idx) => {
-          this.tone({ f: freq, type: 'sine', t0: n + idx * 0.07, dur: 0.09, g: 0.14 * v });
+          tv({ f: freq, type: 'sine', t0: n + idx * 0.07, dur: 0.09, g: 0.14 * v });
         });
         break;
+      case 'alien':
+      case 'monstrinholua':
+        tv({ f: 520, f2: 1180, type: 'sine', dur: 0.26, g: 0.17 * v, vib: 14, vibD: 45 });
+        break;
+      case 'foguete':
+        this.noise({ t0: n, dur: 0.26, g: 0.15 * v, filter: 900, fType: 'bandpass' });
+        tv({ f: 280, f2: 920, type: 'triangle', dur: 0.26, g: 0.15 * v });
+        break;
       default:
-        this.tone({ f: 480, f2: 720, type: 'triangle', dur: 0.16, g: 0.16 * v });
+        tv({ f: 480, f2: 720, type: 'triangle', dur: 0.16, g: 0.16 * v });
     }
   }
 
@@ -430,10 +594,14 @@ export class StudioAudio {
     else if (tr.k === 'gulp') this.sGulp();
     else if (tr.k === 'chew') this.sChew(tr.animal);
     else if (tr.k === 'bell') this.sBell(tr.g);
-    else if (tr.k === 'voice') this.sVoice(tr.animal, tr.g);
+    else if (tr.k === 'voice') this.sVoice(tr.animal, tr.g, !!tr.baby);
     else if (tr.k === 'fanfare') this.sFanfare();
     else if (tr.k === 'dive') this.sDive();
     else if (tr.k === 'emerge') this.sEmerge(tr.biome);
+    else if (tr.k === 'spit') this.sSpit();
+    else if (tr.k === 'yawn') this.sYawn();
+    else if (tr.k === 'party') this.sParty();
+    else if (tr.k === 'chime') this.sChime();
   }
 
   private scheduleMusic = () => {
@@ -444,17 +612,19 @@ export class StudioAudio {
       const s = this.mStep % 32;
       const bar = Math.floor(s / 8);
       const m = MEL[s] + (this.mLoop % 2 === 1 && s >= 28 ? 12 : 0);
-      const isMar = this.currentBiome === 'mar';
-      const isHalloween = this.currentBiome === 'halloween';
-      const isRobo = this.currentBiome === 'robo';
-      const leadType: OscillatorType = isMar || isHalloween ? 'sine' : isRobo ? 'square' : 'triangle';
+      const b = this.currentBiome;
+      const isWater = b === 'mar' || b === 'aquario';
+      const isNight = b === 'halloween' || b === 'espaco';
+      const isRobo = b === 'robo';
+      const isBell = b === 'polonorte' || b === 'doces';
+      const leadType: OscillatorType = isWater || isNight || isBell ? 'sine' : isRobo ? 'square' : 'triangle';
 
       this.tone({
-        f: n2f(isHalloween ? m - 12 : m),
+        f: n2f(b === 'halloween' ? m - 12 : isBell ? m + 12 : m),
         type: leadType,
         t0: this.mNext,
-        dur: isMar || isHalloween ? 0.3 : 0.22,
-        g: isRobo ? 0.075 : isMar ? 0.14 : 0.13,
+        dur: isWater || isNight || isBell ? 0.28 : 0.22,
+        g: isRobo ? 0.075 : isWater ? 0.14 : 0.13,
         filter: isRobo ? 1900 : undefined,
         dest: mGain,
         attack: 0.012,
@@ -475,7 +645,7 @@ export class StudioAudio {
         t0: this.mNext,
         dur: 0.03,
         g: s % 2 ? 0.016 : 0.03,
-        filter: isMar ? 4500 : 7000,
+        filter: isWater ? 4500 : 7000,
         fType: 'highpass',
         dest: mGain,
       });

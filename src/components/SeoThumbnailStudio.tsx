@@ -34,22 +34,49 @@ interface SeoThumbnailStudioProps {
 }
 
 const BG_OPTIONS: { id: ThumbnailBgMode; label: string }[] = [
-  { id: 'split-halloween-robo', label: 'Halloween ↔ Robôs' },
-  { id: 'halloween', label: 'Halloween' },
-  { id: 'robo', label: 'Robôs' },
+  { id: 'split-brasil', label: 'Pantanal ↔ Amazônia' },
+  { id: 'pantanal', label: 'Pantanal' },
+  { id: 'amazonia', label: 'Amazônia' },
+  { id: 'cerrado', label: 'Cerrado' },
+  { id: 'split-gelo-deserto', label: 'Polo Norte ↔ Deserto' },
   { id: 'split-floresta-mar', label: 'Floresta ↔ Mar' },
-  { id: 'floresta', label: 'Floresta' },
-  { id: 'mar', label: 'Fundo do Mar' },
-  { id: 'fazenda', label: 'Fazenda' },
-  { id: 'savana', label: 'Savana' },
+  { id: 'split-halloween-robo', label: 'Halloween ↔ Robôs' },
+  ...BIOME_ORDER.filter((b) => b !== 'pantanal' && b !== 'amazonia' && b !== 'cerrado').map((b) => ({
+    id: b as ThumbnailBgMode,
+    label: BIOMES[b].shortName,
+  })),
 ];
 
-const STAMP_PRESETS = ['NOVO!', 'HALLOWEEN', 'ROBÔS', '6 MUNDOS', 'HD', ''];
+const STAMP_PRESETS = ['NOVO!', 'BRASIL', '12 ANIMAIS', 'QUIZ!', 'ANIVERSÁRIO', 'FOME 3X', 'HALLOWEEN', 'ROBÔS', 'HD', ''];
 
 function fmtDur(s: number): string {
   const sec = Math.max(0, Math.round(s));
   const m = Math.floor(sec / 60);
   return `${m < 10 ? '0' : ''}${m}:${sec % 60 < 10 ? '0' : ''}${sec % 60}`;
+}
+
+function getRouteDefaults(route: SceneRoute): { bgMode: ThumbnailBgMode; animalIds: string[]; title: string } {
+  if (route === 'brasil-selvagem') {
+    return { bgMode: 'split-brasil', animalIds: ['capivara', 'arara', 'boto'], title: 'ANIMAIS DO BRASIL!' };
+  }
+  if (route === 'gelo-deserto') {
+    return { bgMode: 'split-gelo-deserto', animalIds: ['pinguim', 'camelo'], title: 'GELO VS DESERTO!' };
+  }
+  if (route === 'floresta-mar') {
+    return { bgMode: 'split-floresta-mar', animalIds: ['raposa', 'baleia'], title: 'FLORESTA VS MAR!' };
+  }
+  if (route === 'halloween-robo') {
+    return { bgMode: 'split-halloween-robo', animalIds: ['fantasminha', 'roborex'], title: 'HALLOWEEN VS ROBÔS!' };
+  }
+  if (route === 'tour-completo') {
+    return { bgMode: 'split-brasil', animalIds: ['capivara', 'pinguim', 'alien'], title: 'VIAGEM DOS BICHINHOS!' };
+  }
+  const b = BIOMES[route];
+  return {
+    bgMode: route,
+    animalIds: b.animals.slice(0, 2).map((a) => a.id),
+    title: `${b.shortName.toUpperCase()}!`,
+  };
 }
 
 export const SeoThumbnailStudio: React.FC<SeoThumbnailStudioProps> = ({
@@ -62,40 +89,23 @@ export const SeoThumbnailStudio: React.FC<SeoThumbnailStudioProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [thumbDataUrl, setThumbDataUrl] = useState<string>('');
   const [showSafeZone, setShowSafeZone] = useState(true);
+  const [animalFilter, setAnimalFilter] = useState('');
 
-  const [thumbCfg, setThumbCfg] = useState<ThumbnailConfig>(() => ({
-    format,
-    bgMode:
-      route === 'floresta-mar' || route === 'tour-completo'
-        ? 'split-floresta-mar'
-        : route === 'halloween-robo'
-          ? 'split-halloween-robo'
-          : route,
-    animalIds:
-      route === 'floresta-mar'
-        ? ['raposa', 'baleia']
-        : route === 'halloween-robo'
-          ? ['fantasminha', 'roborex']
-          : route === 'tour-completo'
-            ? ['urso', 'fantasminha', 'roborex']
-            : BIOMES[route].animals.slice(0, 2).map((a) => a.id),
-    title:
-      route === 'floresta-mar'
-        ? 'FLORESTA VS MAR!'
-        : route === 'halloween-robo'
-          ? 'HALLOWEEN VS ROBÔS!'
-          : route === 'halloween'
-            ? 'DOCE DE HALLOWEEN!'
-            : route === 'robo'
-              ? 'OFICINA DOS ROBÔS!'
-              : 'ALIMENTE OS ANIMAIS!',
-    subtitle: 'QUEM COME O QUÊ?',
-    stamp: 'NOVO!',
-    expression: 'hungry',
-    showRays: true,
-    showArrows: true,
-    showFoods: true,
-  }));
+  const [thumbCfg, setThumbCfg] = useState<ThumbnailConfig>(() => {
+    const def = getRouteDefaults(route);
+    return {
+      format,
+      bgMode: def.bgMode,
+      animalIds: def.animalIds,
+      title: def.title,
+      subtitle: 'QUEM COME O QUÊ?',
+      stamp: 'NOVO!',
+      expression: 'hungry',
+      showRays: true,
+      showArrows: true,
+      showFoods: true,
+    };
+  });
 
   const suggestions = useMemo(() => generateSeoSuggestions(route, tl), [route, tl]);
   const [seoTitle, setSeoTitle] = useState(suggestions.titles[0]);
@@ -103,6 +113,18 @@ export const SeoThumbnailStudio: React.FC<SeoThumbnailStudioProps> = ({
   const [seoTags, setSeoTags] = useState<string[]>(suggestions.tags);
   const [newTagInput, setNewTagInput] = useState('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  // Sync SEO fields when route/mode updates
+  useEffect(() => {
+    setSeoTitle(suggestions.titles[0]);
+    setSeoDesc(suggestions.description);
+    setSeoTags(suggestions.tags);
+  }, [suggestions]);
+
+  useEffect(() => {
+    const def = getRouteDefaults(route);
+    setThumbCfg((prev) => ({ ...prev, bgMode: def.bgMode, animalIds: def.animalIds, title: def.title }));
+  }, [route]);
 
   // Sync format when changed externally
   useEffect(() => {
@@ -297,14 +319,14 @@ export const SeoThumbnailStudio: React.FC<SeoThumbnailStudioProps> = ({
               </div>
 
               <div>
-                <span className="block text-xs font-bold text-[#EAD7BC]/75 mb-1.5">Cenário de fundo</span>
-                <div className="flex flex-wrap gap-1.5">
+                <span className="block text-xs font-bold text-[#EAD7BC]/75 mb-1.5">Cenário de fundo ({BG_OPTIONS.length})</span>
+                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
                   {BG_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setThumbCfg((prev) => ({ ...prev, bgMode: opt.id }))}
-                      className={`px-2.5 py-1.5 rounded-xl font-display font-bold text-xs border cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-xl font-display font-bold text-[11px] border cursor-pointer ${
                         thumbCfg.bgMode === opt.id
                           ? 'bg-[#FFF5E6] text-[#332014] border-[#FFB03A]'
                           : 'bg-[#170F0B] text-[#EAD7BC]/80 border-[#4F3A28] hover:border-[#D9A05B]'
@@ -421,14 +443,30 @@ export const SeoThumbnailStudio: React.FC<SeoThumbnailStudioProps> = ({
             </label>
           </div>
 
-          {/* Featured Animals Selector (1 to 3 characters from all 30) */}
+          {/* Featured Animals Selector (1 to 3 characters from all 90) */}
           <div className="space-y-2 pt-2 border-t border-[#4F3A28]">
-            <div className="flex items-center justify-between text-xs font-bold text-[#EAD7BC]/80">
-              <span>Personagens em destaque na capa (selecione 1 a 3)</span>
-              <span className="tabular-nums text-[#FFB03A]">{thumbCfg.animalIds.length}/3</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#EAD7BC]/80">
+              <span>Personagens em destaque (1 a 3 de {ALL_ANIMALS.length})</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Filtrar animal ou bioma…"
+                  value={animalFilter}
+                  onChange={(e) => setAnimalFilter(e.target.value)}
+                  className="bg-[#170F0B] border border-[#4F3A28] rounded-lg px-2 py-1 text-[11px] font-bold text-[#FFF5E6] focus:border-[#D9A05B] focus:outline-none w-44"
+                />
+                <span className="tabular-nums text-[#FFB03A]">{thumbCfg.animalIds.length}/3</span>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {BIOME_ORDER.map((bId) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+              {BIOME_ORDER.filter((bId) => {
+                const q = animalFilter.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  BIOMES[bId].shortName.toLowerCase().includes(q) ||
+                  BIOMES[bId].animals.some((a) => a.name.toLowerCase().includes(q))
+                );
+              }).map((bId) => (
                 <div key={bId} className="bg-[#170F0B] border border-[#4F3A28] rounded-xl p-2">
                   <span className="block text-[11px] font-bold text-[#D9A05B] mb-1.5">{BIOMES[bId].shortName}</span>
                   <div className="flex flex-wrap gap-1">

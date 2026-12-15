@@ -1,12 +1,77 @@
-export type BiomeId = 'fazenda' | 'floresta' | 'mar' | 'savana' | 'halloween' | 'robo';
+export type BiomeId =
+  | 'pantanal'
+  | 'amazonia'
+  | 'cerrado'
+  | 'fazenda'
+  | 'floresta'
+  | 'mar'
+  | 'savana'
+  | 'halloween'
+  | 'robo'
+  | 'polonorte'
+  | 'deserto'
+  | 'aquario'
+  | 'jardim'
+  | 'australia'
+  | 'circo'
+  | 'espaco'
+  | 'dinossauros'
+  | 'doces';
 
-export type SceneRoute = BiomeId | 'floresta-mar' | 'halloween-robo' | 'tour-completo';
+export type SceneRoute =
+  | BiomeId
+  | 'brasil-selvagem'
+  | 'floresta-mar'
+  | 'halloween-robo'
+  | 'gelo-deserto'
+  | 'tour-completo';
+
+export type FeedMode =
+  | 'normal'
+  | 'comida-errada'
+  | 'fome-grande'
+  | 'bebe-mamadeira'
+  | 'quem-come'
+  | 'chuva-comida'
+  | 'aniversario'
+  | 'turbo'
+  | 'surpresa'
+  | 'sono-noturno';
+
+export interface ReactionConfig {
+  belly: boolean;
+  heartEyes: boolean;
+  foodDance: boolean;
+  sleepFull: boolean;
+  grossSpit: boolean;
+  starEyes: boolean;
+  blushGlow: boolean;
+  hungryRumble: boolean;
+}
+
+export type CrateStyle =
+  | 'kraft'
+  | 'moss'
+  | 'coral'
+  | 'safari'
+  | 'haunted'
+  | 'cyber'
+  | 'bamboo'
+  | 'ice'
+  | 'sand'
+  | 'glass'
+  | 'garden'
+  | 'outback'
+  | 'circus'
+  | 'space'
+  | 'stone'
+  | 'candy';
 
 export type VideoFormat = '16:9' | '9:16';
 
 export type OrderMode = 'grouped' | 'intercalado';
 
-export type ParticleType = 'star' | 'heart' | 'confetti' | 'leaf' | 'dot' | 'bubble' | 'sparkle';
+export type ParticleType = 'star' | 'heart' | 'confetti' | 'leaf' | 'dot' | 'bubble' | 'sparkle' | 'zzz';
 
 export interface AnimalDef {
   id: string;
@@ -40,7 +105,7 @@ export interface BiomeDef {
   skyBottom: string;
   groundTop: string;
   groundBottom: string;
-  crateStyle: 'kraft' | 'moss' | 'coral' | 'safari' | 'haunted' | 'cyber';
+  crateStyle: CrateStyle;
   transitionTitle: string;
   animals: AnimalDef[];
 }
@@ -82,7 +147,7 @@ export interface StageLayout {
 
 export interface TimelineSeg {
   i: number;
-  type: 'intro' | 'banner' | 'feed' | 'gap' | 'restock' | 'transition' | 'idle' | 'finale';
+  type: 'intro' | 'banner' | 'feed' | 'wrong-feed' | 'quiz' | 'gap' | 'restock' | 'transition' | 'idle' | 'finale';
   t0: number;
   t1: number;
   dur: number;
@@ -91,6 +156,7 @@ export interface TimelineSeg {
   fromBiome?: BiomeId;
   toBiome?: BiomeId;
   animal?: string;
+  wrongFoodKind?: string;
   mixed?: boolean;
   idx?: number;
   seed?: number;
@@ -113,15 +179,17 @@ export interface PhaseMarker {
 
 export interface AudioTrigger {
   t: number;
-  k: 'pop' | 'whoosh' | 'gulp' | 'chew' | 'bell' | 'voice' | 'fanfare' | 'dive' | 'emerge';
+  k: 'pop' | 'whoosh' | 'gulp' | 'chew' | 'bell' | 'voice' | 'fanfare' | 'dive' | 'emerge' | 'spit' | 'yawn' | 'party' | 'chime';
   animal?: string;
   biome?: BiomeId;
   g?: number;
+  baby?: boolean;
 }
 
 export interface TimelineData {
   segs: TimelineSeg[];
   events: TimelineSeg[];
+  wrongEvents: TimelineSeg[];
   eventMap: Record<string, TimelineSeg>;
   byAnimal: Record<string, TimelineSeg[]>;
   restockT: Record<string, number>;
@@ -136,6 +204,7 @@ export interface TimelineData {
   totalFoods: number;
   natural: number;
   seed: number;
+  feedMode: FeedMode;
 }
 
 export interface AnimalPose {
@@ -154,6 +223,19 @@ export interface AnimalPose {
   bubble: number;
   shake: number;
   glow: number;
+  // New expressive reactions & mode flags
+  belly: number;       // 0..1 growing round tummy
+  heartEyes: number;   // 0..1 pulsing heart eyes
+  starEyes: number;    // 0..1 star pupils
+  gross: number;       // 0..1 spitting wrong food grimace
+  sleep: number;       // 0..1 sleeping peacefully with full belly
+  dance: number;       // 0..1 food dance shimmy
+  rumble: number;      // 0..1 hungry rumble
+  blush: number;       // 0..1 rosy extra blush
+  baby: number;        // 0..1 baby pacifier/bib mode
+  partyHat: number;    // 0..1 birthday party hat
+  countBadge?: { done: number; total: number } | null;
+  quizQuestion?: boolean;
 }
 
 export interface FoodPose {
@@ -169,6 +251,9 @@ export interface FoodPose {
   frame: number;
   id: string | null;
   rest?: boolean;
+  mystery?: boolean;
+  parachute?: boolean;
+  spitOut?: boolean;
 }
 
 export interface Particle {
@@ -189,8 +274,9 @@ export interface Particle {
 }
 
 export interface BannerState {
-  kind: 'group' | 'restock' | 'transition' | 'finale';
+  kind: 'group' | 'restock' | 'transition' | 'finale' | 'wrong' | 'quiz' | 'birthday';
   animal?: string;
+  wrongFoodKind?: string;
   mixed?: boolean;
   fromBiome?: BiomeId;
   toBiome?: BiomeId;
@@ -207,6 +293,7 @@ export interface TransitionState {
 export interface SceneState {
   t: number;
   biome: BiomeId;
+  feedMode: FeedMode;
   transition: TransitionState | null;
   activeAnimals: AnimalDef[];
   animals: Record<string, AnimalPose>;
@@ -217,10 +304,13 @@ export interface SceneState {
   finale: number;
   focus: string;
   hoverId: string | null;
+  quizPrompt?: { animalId: string; foodKind: string; revealed: boolean } | null;
 }
 
 export interface StudioConfig {
   route: SceneRoute;
+  feedMode: FeedMode;
+  reactions: ReactionConfig;
   counts: Record<string, number>;
   speed: number;
   gap: number;
